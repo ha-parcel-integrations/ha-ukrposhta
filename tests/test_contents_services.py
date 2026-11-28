@@ -1,11 +1,16 @@
 """Tests for the contents action, the track_parcel field and the store lifecycle."""
 
+from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.util import dt as dt_util
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.ukrposhta.const import CONF_PARCELS, CONF_TRACKING_CODE, DOMAIN
 from custom_components.ukrposhta.coordinator import UkrposhtaCoordinator
@@ -232,6 +237,41 @@ async def test_untrack_parcel_drops_the_contents(hass):
 
     assert entry.runtime_data.coordinator.contents_store.get(ACTIVE_CODE) is None
     assert entry.options[CONF_PARCELS] == []
+
+
+async def _run_delayed_save(hass) -> None:
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=2))
+    await hass.async_block_till_done()
+
+
+async def test_untrack_on_an_entry_that_is_not_loaded_drops_the_contents(
+    hass, hass_storage
+):
+    entry = await _setup(hass, [ACTIVE_CODE])
+    await _call(
+        hass,
+        "update_contents",
+        {CONF_TRACKING_CODE: ACTIVE_CODE, "contents": "Running shoes"},
+    )
+    await _run_delayed_save(hass)
+    key = STORE_KEY % entry.entry_id
+    assert hass_storage[key]["data"]["by_code"] == {ACTIVE_CODE: "Running shoes"}
+    entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+
+    await _call(hass, "untrack_parcel", {CONF_TRACKING_CODE: ACTIVE_CODE})
+    await _run_delayed_save(hass)
+
+    assert entry.options[CONF_PARCELS] == []
+    assert hass_storage[key]["data"]["by_code"] == {}
+
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    with patch(f"{CLIENT}.async_get_parcel", new=AsyncMock(side_effect=_sample_for)):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    await _call(hass, "track_parcel", {CONF_TRACKING_CODE: ACTIVE_CODE})
+
+    assert _contents(entry, ACTIVE_CODE) is None
 
 
 async def test_a_stored_value_survives_a_restart_of_the_entry(hass, hass_storage):
