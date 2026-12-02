@@ -48,6 +48,7 @@ A custom Home Assistant integration that tracks your [Ukrposhta](https://www.ukr
 - A Ukrposhta parcel and its tracking code (from the shipping
   confirmation) — no account needed
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace (recommended)
@@ -63,6 +64,7 @@ Or click the button below to open it directly in the Marketplace:
 ### Manual
 
 Copy `custom_components/ukrposhta` into your `config/custom_components/` folder and restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
