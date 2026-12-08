@@ -92,7 +92,7 @@ PENDING_CAPABILITIES: frozenset[str] = frozenset({"pickup_point"})
 # surfaced on each parcel's ``url`` field.
 TRACKING_API_URL = (
     "https://www.ukrposhta.ua/status-tracking/0.0.1/statuses"
-    "?barcode={tracking_code}&lang=en"
+    "?barcode={tracking_code}&lang={lang}"
 )
 TRACKING_URL = "https://track.ukrposhta.ua/?barcode={tracking_code}"
 

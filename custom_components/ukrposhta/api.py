@@ -56,15 +56,25 @@ def _validate_events(payload: Any) -> list[dict[str, Any]]:
     return payload
 
 
+def resolve_lang(language: str | None) -> str:
+    """Pick the tracking language for a Home Assistant language code."""
+    base = (language or "").lower().replace("_", "-").split("-")[0]
+    return "uk" if base == "uk" else "en"
+
+
 class UkrposhtaApiClient:
     """Client for the Ukrposhta status-tracking endpoint."""
 
     def __init__(
-        self, session: aiohttp.ClientSession, bearer: str | None = None
+        self,
+        session: aiohttp.ClientSession,
+        bearer: str | None = None,
+        lang: str = "en",
     ) -> None:
         """Initialise the client; the request header defaults to the constant."""
         self._session = session
         self._bearer = CARRIER_BEARER if bearer is None else bearer
+        self._lang = lang
 
     async def async_get_parcel(self, tracking_code: str) -> dict[str, Any] | None:
         """Fetch one parcel's event list.
@@ -73,7 +83,9 @@ class UkrposhtaApiClient:
         """
         if not self._bearer:
             raise UkrposhtaRejectedError("the request cannot be made")
-        url = TRACKING_API_URL.format(tracking_code=quote(tracking_code, safe=""))
+        url = TRACKING_API_URL.format(
+            tracking_code=quote(tracking_code, safe=""), lang=self._lang
+        )
         headers = {"Authorization": f"Bearer {self._bearer}"}
         async with self._session.get(url, headers=headers) as response:
             if response.status in (401, 403):

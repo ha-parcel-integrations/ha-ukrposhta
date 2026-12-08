@@ -97,6 +97,11 @@ you act in one of these areas:
   monotonic counter, but the history is kept in the order received and never
   re-sorted. `indexOrder` counts per postal index and resumes when a parcel
   revisits an office, so it is never a sequence to sort on.
+- **The tracking language follows Home Assistant's** (#13): `lang=uk` on a
+  Ukrainian instance, `lang=en` otherwise; no option. Codes are identical in
+  both; only the text changes. The return-leg label differs per language
+  (`Return: ` / `Повернення. `) and `RETURN_LABEL_PREFIXES` holds both, so a
+  leg without its `31200` scan is still caught. Nothing else reads free text.
 - **The return leg is live-confirmed.** A refusal (`31200`) is followed by
   forward codes whose `eventName` carries a `Return: ` prefix, ending in
   `41000 Return: Delivered to Sender`. Every event of the leg stays

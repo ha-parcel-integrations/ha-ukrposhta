@@ -47,6 +47,25 @@ async def test_setup_and_unload(hass):
     assert not hass.services.has_service(DOMAIN, "track_parcel")
 
 
+async def test_setup_asks_for_statuses_in_the_instance_language(hass):
+    hass.config.language = "uk"
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=DOMAIN,
+        options={CONF_PARCELS: [{CONF_TRACKING_CODE: ACTIVE_CODE}]},
+    )
+    entry.add_to_hass(hass)
+
+    with patch(
+        "custom_components.ukrposhta.api.UkrposhtaApiClient.async_get_parcel",
+        new=AsyncMock(return_value=_sample()),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.runtime_data.client._lang == "uk"
+
+
 async def test_setup_retries_when_first_refresh_fails(hass):
     """When the first data fetch fails, setup retries from the entry itself.
 

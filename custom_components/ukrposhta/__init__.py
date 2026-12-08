@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import UkrposhtaApiClient
+from .api import UkrposhtaApiClient, resolve_lang
 from .const import PLATFORMS
 from .contents import ContentsStore
 from .coordinator import UkrposhtaCoordinator
@@ -32,7 +32,9 @@ type UkrposhtaConfigEntry = ConfigEntry[UkrposhtaData]
 async def async_setup_entry(hass: HomeAssistant, entry: UkrposhtaConfigEntry) -> bool:
     """Set up Ukrposhta from a config entry."""
     # No auth: Ukrposhta tracking is public, so the HA-managed session is fine.
-    client = UkrposhtaApiClient(async_get_clientsession(hass))
+    client = UkrposhtaApiClient(
+        async_get_clientsession(hass), lang=resolve_lang(hass.config.language)
+    )
     coordinator = UkrposhtaCoordinator(hass, client, entry)
 
     await coordinator.contents_store.async_load()

@@ -11,6 +11,7 @@ from custom_components.ukrposhta.api import (
     UkrposhtaApiClient,
     UkrposhtaApiError,
     UkrposhtaRejectedError,
+    resolve_lang,
 )
 
 from .payloads import DELIVERED_CODE, TEST_BEARER, wire_event
@@ -71,6 +72,31 @@ async def test_request_shape_and_events_are_kept_untrimmed():
     assert parcel["events"][0] == wire_event(
         "10601", "2026-04-27T23:03:58", "Registered", CODE
     )
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [
+        ("uk", "uk"),
+        ("uk-UA", "uk"),
+        ("UK_ua", "uk"),
+        ("en", "en"),
+        ("nl", "en"),
+        ("ru", "en"),
+        ("", "en"),
+        (None, "en"),
+    ],
+)
+def test_tracking_language_is_ukrainian_only_for_a_ukrainian_instance(
+    language, expected
+):
+    assert resolve_lang(language) == expected
+
+
+async def test_ukrainian_client_asks_for_ukrainian_statuses():
+    session = _session_returning(200, [])
+    await UkrposhtaApiClient(session, TEST_BEARER, lang="uk").async_get_parcel(CODE)
+    assert session.get.call_args[0][0].endswith(f"?barcode={CODE}&lang=uk")
 
 
 async def test_tracking_code_is_url_encoded():

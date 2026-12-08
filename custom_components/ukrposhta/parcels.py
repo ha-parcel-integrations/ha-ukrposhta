@@ -104,10 +104,11 @@ _STATUS_MAP: dict[str, ParcelStatus] = {
 # back to the previous mappable scan and keeps reporting.
 
 # A refused parcel opens a return leg whose scans reuse the forward codes
-# (including the delivered ones) and carry this label prefix. Everything from
-# the opening scan on is the way back to the sender, never a delivery.
+# (including the delivered ones) and carry a label prefix, one per tracking
+# language. Everything from the opening scan on is the way back to the sender,
+# never a delivery.
 RETURN_OPENING_CODE = "31200"
-RETURN_LABEL_PREFIX = "Return: "
+RETURN_LABEL_PREFIXES = ("Return: ", "Повернення. ")
 
 # The return leg's closing scan: the parcel is back at the sender.
 RETURN_DELIVERED_CODE = "41000"
@@ -230,7 +231,7 @@ def _event_code(event: dict) -> str | None:
 def classify_events(events: list | None) -> list[tuple[dict, ParcelStatus | None]]:
     """Pair each event with its canonical status, oldest first.
 
-    Once a return leg has opened (``31200`` or a ``Return: `` label), every
+    Once a return leg has opened (``31200`` or a return label), every
     later event is ``returning`` — including the forward delivered codes the
     return leg reuses. Unmapped codes pair with ``None`` and warn once; the
     newest event is left to the status derivation, whose warning can also name
@@ -246,7 +247,7 @@ def classify_events(events: list | None) -> list[tuple[dict, ParcelStatus | None
         code = _event_code(event)
         name = event.get("eventName")
         if code == RETURN_OPENING_CODE or (
-            isinstance(name, str) and name.startswith(RETURN_LABEL_PREFIX)
+            isinstance(name, str) and name.startswith(RETURN_LABEL_PREFIXES)
         ):
             in_return = True
         if code is None and not in_return:

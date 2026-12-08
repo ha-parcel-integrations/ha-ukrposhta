@@ -675,6 +675,18 @@ def test_real_return_leg_prefix_alone_still_marks_the_leg():
     assert parcel["delivered"] is True
 
 
+def test_ukrainian_return_labels_alone_still_mark_the_leg():
+    """The Ukrainian feed labels the return leg ``Повернення. `` instead."""
+    raw = _returned_raw()
+    raw["events"] = [e for e in raw["events"] if e["event"] != "31200"]
+    for e in raw["events"]:
+        e["eventName"] = e["eventName"].replace("Return: ", "Повернення. ")
+    assert raw["events"][-1]["eventName"] == "Повернення. Delivered to Sender"
+    parcel = normalize_parcel(raw)
+    assert parcel["status"] == ParcelStatus.RETURNING
+    assert parcel["delivered"] is True
+
+
 async def test_real_return_leg_enters_the_delivered_list(hass):
     entry = MockConfigEntry(
         domain=DOMAIN,
