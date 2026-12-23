@@ -208,10 +208,23 @@ class UkrposhtaCoordinator(DataUpdateCoordinator[list[dict]]):
         return parcel
 
     async def async_reapply_contents(self) -> None:
-        """Show the stored contents on the current parcels without fetching."""
-        for parcel in [*(self.data or []), *self.delivered]:
-            parcel["contents"] = None
-            self._apply_contents(parcel, parcel.get("barcode") or "")
+        """Show the stored contents on the current parcels without fetching.
+
+        Publishes new dicts: Home Assistant's current states hold the old ones,
+        so changing those in place would look like no change at all.
+        """
+        self.data = [
+            self._apply_contents(
+                {**parcel, "contents": None}, parcel.get("barcode") or ""
+            )
+            for parcel in self.data or []
+        ]
+        self.delivered = [
+            self._apply_contents(
+                {**parcel, "contents": None}, parcel.get("barcode") or ""
+            )
+            for parcel in self.delivered
+        ]
         self.async_update_listeners()
 
     @property
