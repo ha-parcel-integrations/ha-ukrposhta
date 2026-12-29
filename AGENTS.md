@@ -251,7 +251,7 @@ backoff, delivered-skip) is spelled out below.
 
 A carrier that genuinely throttles or soft-bans traffic harder than the 429
 backoff handles is a documented, local divergence from this in that one
-repo's own `CLAUDE.md` — not a generator flag.
+repo's own `AGENTS.md` — not a generator flag.
 
 ## Module layout
 
