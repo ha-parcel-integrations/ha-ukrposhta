@@ -58,6 +58,7 @@ from .payloads import (
         ("20800", ParcelStatus.IN_TRANSIT),
         ("21500", ParcelStatus.IN_TRANSIT),
         ("17100", ParcelStatus.REGISTERED),
+        ("60501", ParcelStatus.IN_TRANSIT),
         ("21600", ParcelStatus.IN_TRANSIT),
         ("70800", ParcelStatus.IN_TRANSIT),
         ("2201", ParcelStatus.IN_TRANSIT),
@@ -68,6 +69,7 @@ from .payloads import (
         ("29500", ParcelStatus.OUT_FOR_DELIVERY),
         ("21400", ParcelStatus.AT_PICKUP_POINT),
         ("21700", ParcelStatus.AT_PICKUP_POINT),
+        ("21761", ParcelStatus.AT_PICKUP_POINT),
         ("31100", ParcelStatus.PROBLEM),
         ("31300", ParcelStatus.PROBLEM),
         ("31400", ParcelStatus.PROBLEM),
@@ -81,7 +83,7 @@ def test_map_event_status_known(code, expected):
 
 
 def test_status_map_holds_only_the_documented_codes():
-    assert len(_STATUS_MAP) == 35
+    assert len(_STATUS_MAP) == 37
 
 
 @pytest.mark.parametrize("code", ["24300", "99999"])
@@ -156,6 +158,37 @@ def test_delivered_at_comes_from_the_event_that_carries_delivered():
     parcel = normalize_parcel(sample(events, "C"))
     assert parcel["delivered"] is True
     assert parcel["delivered_at"] == "2026-04-29T13:12:42+03:00"
+
+
+@pytest.mark.parametrize(
+    ("code", "expected", "pickup"),
+    [
+        ("60501", ParcelStatus.IN_TRANSIT, False),
+        ("21761", ParcelStatus.AT_PICKUP_POINT, True),
+    ],
+)
+def test_final_event_code_sets_status_and_pickup_without_warning(
+    code, expected, pickup, caplog
+):
+    events = [
+        event("10601", "2026-04-28T10:00:00", "Registered"),
+        event(code, "2026-04-29T10:00:00", "x"),
+    ]
+    with caplog.at_level(logging.WARNING):
+        parcel = normalize_parcel(sample(events, "C"))
+    assert parcel["status"] == expected
+    assert parcel["pickup"] is pickup
+    assert "Unrecognised Ukrposhta status" not in caplog.text
+
+
+def test_parcel_locker_arrival_on_the_return_leg_stays_returning():
+    events = [
+        event("31200", "2026-04-30T09:00:00", "Returned"),
+        event("21761", "2026-05-01T09:00:00", "Return: Arrived"),
+    ]
+    parcel = normalize_parcel(sample(events, ACTIVE_CODE))
+    assert parcel["status"] == ParcelStatus.RETURNING
+    assert parcel["delivered"] is False
 
 
 def test_fallback_skips_earlier_unmapped_events():

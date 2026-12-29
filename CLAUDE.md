@@ -110,7 +110,7 @@ you act in one of these areas:
   it leaves the active list and is no longer polled. A parcel still on its way
   back is `returning` with `delivered` false. Tests assert both end to end.
 - **Pickup.** `pickup` is a bool: true once any event mapped to
-  `at_pickup_point` (`21400`/`21700`), and it stays true after collection or a
+  `at_pickup_point` (`21400`/`21700`/`21761`), and it stays true after collection or a
   return. The carrier sends no structured destination field, so a parcel only
   becomes `pickup` on arrival. `en_route_to_pickup_point` counts every parcel
   that reached `21700` and then moved on (`29500` out for delivery,
