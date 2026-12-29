@@ -405,6 +405,13 @@ class UkrposhtaCoordinator(DataUpdateCoordinator[list[dict]]):
         if codes_to_fetch and errors == len(codes_to_fetch) and not raws_by_code:
             raise UpdateFailed("Ukrposhta unreachable for all tracked parcels")
 
+        # A parcel that has never been fetched successfully still needs its
+        # place in the data: without it the sensor is dropped from the registry
+        # and polling can stop before the parcel is ever retried.
+        never_fetched = {code for code in codes_to_fetch if code not in raws_by_code}
+        for code in never_fetched:
+            raws_by_code[code] = {"trackingNumber": code}
+
         include_history = self._include_history
         entries = [
             (
@@ -432,8 +439,15 @@ class UkrposhtaCoordinator(DataUpdateCoordinator[list[dict]]):
         normalized_active = sort_parcels_by_ts(active, "planned_from")
 
         # Events and remembered state cover every parcel; the retention option
-        # only limits what the delivered sensor shows.
-        incoming = normalized_active + delivered_sorted
+        # only limits what the delivered sensor shows. A never-fetched parcel
+        # stays out: its placeholder status is not the carrier's, and the first
+        # real one would otherwise fire as a change or a delivery.
+        placeholders = {id(parcel) for code, parcel in entries if code in never_fetched}
+        incoming = [
+            parcel
+            for parcel in normalized_active + delivered_sorted
+            if id(parcel) not in placeholders
+        ]
         self._fire_change_events(incoming)
         self._known_state = {
             parcel["barcode"]: parcel["status"]
