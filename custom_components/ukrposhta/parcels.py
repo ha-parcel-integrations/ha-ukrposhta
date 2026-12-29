@@ -64,9 +64,7 @@ _STATUS_MAP: dict[str, ParcelStatus] = {
     "20700": ParcelStatus.IN_TRANSIT,
     "20800": ParcelStatus.IN_TRANSIT,
     "21500": ParcelStatus.IN_TRANSIT,
-    # Awaiting arrival in Ukraine. Same numbering as the carrier's account data;
-    # not yet seen on the tracking endpoint.
-    "60501": ParcelStatus.IN_TRANSIT,
+    "60501": ParcelStatus.IN_TRANSIT,  # awaiting arrival in Ukraine
     # offices of exchange, outward then inward
     "21600": ParcelStatus.IN_TRANSIT,
     "27200": ParcelStatus.IN_TRANSIT,
@@ -93,9 +91,7 @@ _STATUS_MAP: dict[str, ParcelStatus] = {
     "29500": ParcelStatus.OUT_FOR_DELIVERY,  # out for physical delivery
     "21400": ParcelStatus.AT_PICKUP_POINT,
     "21700": ParcelStatus.AT_PICKUP_POINT,
-    # Arrived at a parcel locker. Same numbering as the carrier's account data;
-    # not yet seen on the tracking endpoint.
-    "21761": ParcelStatus.AT_PICKUP_POINT,
+    "21761": ParcelStatus.AT_PICKUP_POINT,  # arrived at a parcel locker
     "31100": ParcelStatus.PROBLEM,
     "31300": ParcelStatus.PROBLEM,
     "31400": ParcelStatus.PROBLEM,
